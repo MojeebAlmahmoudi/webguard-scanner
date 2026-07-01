@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+<!-- Statistics Row -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body p-4 text-center">
+                <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Total Scans Run</span>
+                <h2 class="display-5 fw-bold text-accent">{{ total_scans }}</h2>
+                <p class="text-secondary small m-0">cumulative historical runs</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body p-4 text-center">
+                <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Total Vulnerabilities</span>
+                <h2 class="display-5 fw-bold text-warning">{{ total_findings }}</h2>
+                <p class="text-secondary small m-0">vulnerabilities discovered</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body p-4 text-center">
+                <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Critical / High Severity</span>
+                <h2 class="display-5 fw-bold text-danger">{{ critical_high }}</h2>
+                <p class="text-secondary small m-0">require immediate resolution</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- History Table Card -->
+<div class="card card-custom">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
+            <h4 class="fw-bold m-0">Historical Audit Records</h4>
+            <a href="/" class="btn btn-accent btn-sm px-3">+ New Scan</a>
+        </div>
+
+        {% if scans %}
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle border-0 m-0">
+                <thead>
+                    <tr class="text-secondary small border-bottom border-secondary">
+                        <th class="py-3 border-0">ID</th>
+                        <th class="py-3 border-0">Target URL</th>
+                        <th class="py-3 border-0">Status</th>
+                        <th class="py-3 border-0">Findings</th>
+                        <th class="py-3 border-0">Scan Date</th>
+                        <th class="py-3 border-0 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in scans %}
+                    <tr class="border-bottom border-secondary">
+                        <td class="py-3 text-white fw-bold">#{{ scan.id }}</td>
+                        <td class="py-3 text-break text-secondary small" style="max-width: 250px;">
+                            {{ scan.target_url }}
+                        </td>
+                        <td class="py-3">
+                            <span class="badge p-2 {% if scan.status == 'completed' %}bg-success{% elif scan.status == 'failed' %}bg-danger{% else %}bg-primary{% endif %}">
+                                {{ scan.status | upper }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-white fw-semibold">
+                            {{ scan.findings_count }} findings
+                        </td>
+                        <td class="py-3 text-secondary small">
+                            {{ scan.started_at.strftime('%Y-%m-%d %H:%M') if scan.started_at else '—' }}
+                        </td>
+                        <td class="py-3 text-end">
+                            <a href="/scan/{{ scan.id }}" class="btn btn-secondary-custom btn-sm me-2">
+                                View
+                            </a>
+                            <a href="/report/{{ scan.id }}" class="btn btn-outline-info btn-sm {% if scan.status in ('pending', 'running') %}disabled{% endif %}">
+                                Report
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <p class="text-secondary small mb-3">No scans have been initiated yet.</p>
+            <a href="/" class="btn btn-accent btn-sm">Launch First Audit →</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Results #{{ scan_id }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Meta Info Sidebar -->
+    <div class="col-md-4 mb-4">
+        <div class="card card-custom h-100">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="mb-4">
+                    <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Session ID</span>
+                    <h3 class="fw-bold">#{{ scan_id }}</h3>
+                </div>
+                
+                <div class="mb-4">
+                    <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Target Endpoint</span>
+                    <a href="{{ target_url }}" target="_blank" class="text-info text-break small fw-semibold">
+                        {{ target_url }}
+                    </a>
+                </div>
+
+                <div class="mb-4">
+                    <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Scan Status</span>
+                    <span id="scan-status" class="badge p-2 {% if status == 'completed' %}bg-success{% elif status == 'failed' %}bg-danger{% else %}bg-primary{% endif %}">
+                        {{ status | upper }}
+                    </span>
+                </div>
+
+                <div class="mb-4">
+                    <span class="text-secondary small text-uppercase fw-semibold d-block mb-1">Audit Started</span>
+                    <span class="small text-muted">{{ started_at.strftime('%Y-%m-%d %H:%M:%S UTC') if started_at else '—' }}</span>
+                </div>
+
+                <div class="mt-auto pt-4 border-top border-secondary">
+                    <a href="/report/{{ scan_id }}" class="btn btn-accent w-100 mb-2 {% if status in ('pending', 'running') %}disabled{% endif %}" id="btn-report">
+                        📄 View Rendered HTML Report
+                    </a>
+                    <a href="/" class="btn btn-secondary-custom w-100">
+                        ← Back to New Scan
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Findings & Progress Area -->
+    <div class="col-md-8 mb-4">
+        <div class="card card-custom h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
+                    <h4 class="fw-bold m-0">Vulnerabilities Detected</h4>
+                    <span class="badge bg-secondary p-2" id="findings-count">
+                        {{ findings | length }} Total
+                    </span>
+                </div>
+
+                <!-- Progress Spinner -->
+                <div class="text-center py-5 {% if status not in ('pending', 'running') %}d-none{% endif %}" id="scan-progress-spinner">
+                    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h5 class="fw-semibold">Auditing Target in Progress</h5>
+                    <p class="text-secondary small">Vulnerability payloads are actively being injected in the background.</p>
+                </div>
+
+                <!-- Findings Container -->
+                <div id="findings-container" class="{% if status in ('pending', 'running') %}d-none{% endif %}">
+                    {% if findings %}
+                    <div class="accordion accordion-flush" id="findings-accordion">
+                        {% for f in findings %}
+                        <div class="accordion-item bg-transparent border-bottom border-secondary py-2">
+                            <h2 class="accordion-header bg-transparent">
+                                <button class="accordion-button bg-transparent text-white collapsed p-3 d-flex gap-3 align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false" aria-controls="collapse-{{ loop.index }}">
+                                    <span class="badge badge-{{ f.severity }} text-uppercase">{{ f.severity }}</span>
+                                    <span class="fw-semibold text-break">{{ f.category | upper }} — {{ f.description[:70] }}...</span>
+                                </button>
+                            </h2>
+                            <div id="collapse-{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#findings-accordion">
+                                <div class="accordion-body text-secondary small p-3" style="background-color: #0f172a; border-radius: 8px;">
+                                    <p class="text-white mb-2"><strong>Description:</strong> {{ f.description }}</p>
+                                    {% if f.evidence %}
+                                    <p class="mb-0 text-break"><strong>Evidence:</strong> <code class="text-warning bg-transparent">{{ f.evidence }}</code></p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5" id="clean-state-msg">
+                        <h1 class="display-3">🛡️</h1>
+                        <h5 class="fw-semibold mt-3">No Security Vulnerabilities Discovered</h5>
+                        <p class="text-secondary small">The host conforms to security configurations tested.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AJAX Polling Script for live updates -->
+<script>
+    const scanId = "{{ scan_id }}";
+    const statusEl = document.getElementById("scan-status");
+    const countEl = document.getElementById("findings-count");
+    const spinnerEl = document.getElementById("scan-progress-spinner");
+    const findingsContainer = document.getElementById("findings-container");
+    const btnReport = document.getElementById("btn-report");
+
+    let isPollingActive = {% if status in ('pending', 'running') %}true{% else %}false{% endif %};
+
+    async function checkStatus() {
+        if (!isPollingActive) return;
+
+        try {
+            const response = await fetch(`/scan/${scanId}/status`);
+            if (!response.ok) throw new Error("API error fetching status.");
+            
+            const data = await response.json();
+
+            if (data.status === "completed" || data.status === "failed") {
+                isPollingActive = false;
+                
+                // Update badge and text
+                statusEl.textContent = data.status.toUpperCase();
+                statusEl.className = `badge p-2 ${data.status === 'completed' ? 'bg-success' : 'bg-danger'}`;
+                countEl.textContent = `${data.findings_count} Total`;
+
+                // Update UI panels
+                spinnerEl.classList.add("d-none");
+                findingsContainer.classList.remove("d-none");
+                btnReport.classList.remove("disabled");
+
+                // Reload page to display full static rendered elements
+                window.location.reload();
+            }
+        } catch (err) {
+            console.error("Polling error:", err);
+        }
+    }
+
+    if (isPollingActive) {
+        const intervalId = setInterval(() => {
+            if (!isPollingActive) {
+                clearInterval(intervalId);
+            } else {
+                checkStatus();
+            }
+        }, 2000);
+    }
+</script>
+{% endblock %}

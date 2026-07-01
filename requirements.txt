@@ -1,0 +1,28 @@
+# ============================================================
+# WebGuard Scanner - Python Dependencies
+# ============================================================
+# Install with: pip install -r requirements.txt
+
+# HTTP & Web Crawling
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+
+# Web Framework
+flask>=3.0.0
+
+# Database ORM
+sqlalchemy>=2.0.0
+
+# Port Scanning
+python-nmap>=0.7.1
+
+# Templating Engine
+jinja2>=3.1.0
+
+# Testing Framework
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Utilities
+colorama>=0.4.6
+python-dotenv>=1.0.0

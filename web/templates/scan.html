@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}New Scan{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-custom">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold">Audit a Target</h2>
+                    <p class="text-secondary small">Select target endpoints and active scan modules below</p>
+                </div>
+
+                {% if error %}
+                <div class="alert alert-danger border-0 small" role="alert" style="background-color:#7f1d1d; color:#fca5a5;">
+                    ❌ {{ error }}
+                </div>
+                {% endif %}
+
+                <form action="/" method="POST" id="new-scan-form">
+                    
+                    <!-- URL Input -->
+                    <div class="mb-4">
+                        <label for="url" class="form-label fw-semibold">Target URL *</label>
+                        <input 
+                            type="url" 
+                            class="form-control bg-dark border-secondary text-white p-3" 
+                            id="url" 
+                            name="url" 
+                            placeholder="https://example.com" 
+                            value="{{ url }}"
+                            required
+                        >
+                        <div class="form-text text-secondary text-muted small mt-2">
+                            Only run security checks against assets you explicitly own or have written permission to audit.
+                        </div>
+                    </div>
+
+                    <!-- Modules selection -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold mb-3">Scan Modules</label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="p-3 rounded border border-secondary bg-dark d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="checkbox" name="modules" value="headers" id="mod-headers" checked>
+                                    <label class="form-check-label text-white" for="mod-headers">
+                                        📋 HTTP Headers Check
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded border border-secondary bg-dark d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="checkbox" name="modules" value="ssl" id="mod-ssl" checked>
+                                    <label class="form-check-label text-white" for="mod-ssl">
+                                        🔒 SSL/TLS Certificate
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded border border-secondary bg-dark d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="checkbox" name="modules" value="ports" id="mod-ports">
+                                    <label class="form-check-label text-white" for="mod-ports">
+                                        🔌 Open Ports Scanner
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded border border-secondary bg-dark d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="checkbox" name="modules" value="sql" id="mod-sql" checked>
+                                    <label class="form-check-label text-white" for="mod-sql">
+                                        🔍 SQL Injection (SQLi)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded border border-secondary bg-dark d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="checkbox" name="modules" value="xss" id="mod-xss" checked>
+                                    <label class="form-check-label text-white" for="mod-xss">
+                                        💉 Cross-Site Scripting
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-3 justify-content-end mt-5">
+                        <a href="/history" class="btn btn-secondary-custom px-4 py-2">View History</a>
+                        <button type="submit" class="btn btn-accent px-4 py-2" id="submit-btn">
+                            🚀 Start Auditing
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("new-scan-form").addEventListener("submit", function(e) {
+        const btn = document.getElementById("submit-btn");
+        const urlInput = document.getElementById("url").value.trim();
+        const modules = document.querySelectorAll('input[name="modules"]:checked');
+
+        if (!urlInput) {
+            alert("Please enter a valid target URL.");
+            e.preventDefault();
+            return;
+        }
+
+        if (modules.length === 0) {
+            alert("Select at least one scan module.");
+            e.preventDefault();
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Submitting Scan...`;
+    });
+</script>
+{% endblock %}

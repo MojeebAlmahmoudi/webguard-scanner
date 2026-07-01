@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WebGuard Scanner - Professional web vulnerability scanning dashboard">
+    <title>WebGuard Scanner — Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {# ── Navigation ── #}
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-logo">🛡️</span>
+            <span class="nav-title">WebGuard Scanner</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/scan" class="nav-link">New Scan</a>
+            <a href="/api/scans" class="nav-link">API</a>
+        </div>
+    </nav>
+
+    {# ── Main Content ── #}
+    <main class="container">
+        <header class="page-header">
+            <h1>Dashboard</h1>
+            <p class="subtitle">Monitor your web security scan sessions</p>
+            <a href="/scan" class="btn btn-primary" id="new-scan-btn">+ New Scan</a>
+        </header>
+
+        {# ── Stats Cards ── #}
+        <section class="stats-grid" aria-label="Scan statistics">
+            <div class="stat-card">
+                <div class="stat-value" id="total-scans">—</div>
+                <div class="stat-label">Total Scans</div>
+            </div>
+            <div class="stat-card stat-card--danger">
+                <div class="stat-value" id="critical-findings">—</div>
+                <div class="stat-label">Critical Findings</div>
+            </div>
+            <div class="stat-card stat-card--warning">
+                <div class="stat-value" id="high-findings">—</div>
+                <div class="stat-label">High Findings</div>
+            </div>
+            <div class="stat-card stat-card--info">
+                <div class="stat-value" id="targets-scanned">—</div>
+                <div class="stat-label">Targets Scanned</div>
+            </div>
+        </section>
+
+        {# ── Scan History Table ── #}
+        <section class="card" aria-label="Scan history">
+            <div class="card-header">
+                <h2 class="card-title">Scan History</h2>
+            </div>
+            <div class="card-body">
+                <table class="data-table" id="scan-history-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Target</th>
+                            <th>Status</th>
+                            <th>Findings</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scan-history-body">
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                No scans yet. <a href="/scan">Run your first scan →</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

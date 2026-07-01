@@ -1,0 +1,87 @@
+# ============================================================
+# WebGuard Scanner - .gitignore
+# Professional Python Project Exclusions
+# ============================================================
+
+# ── Python Bytecode & Cache ──────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# ── Virtual Environments ─────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.env/
+virtualenv/
+
+# ── Distribution / Packaging ─────────────────────────────────
+dist/
+build/
+*.egg-info/
+*.egg
+*.whl
+MANIFEST
+.eggs/
+
+# ── Testing & Coverage ───────────────────────────────────────
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+*.log
+
+# ── IDE & Editor Files ───────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Environment Variables ────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.env
+
+# ── Database Files ───────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Reports & Output ─────────────────────────────────────────
+reports/output/
+*.pdf
+*.html.bak
+
+# ── Logs ─────────────────────────────────────────────────────
+logs/
+*.log
+*.log.*
+
+# ── Docker ───────────────────────────────────────────────────
+.dockerignore
+
+# ── Jupyter Notebooks ────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── MyPy / Type Checking ─────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ── Ruff / Linting ───────────────────────────────────────────
+.ruff_cache/
+
+# ── Secrets & Keys ───────────────────────────────────────────
+*.pem
+*.key
+*.crt
+secrets/

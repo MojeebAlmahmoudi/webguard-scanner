@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="WebGuard Scanner Security Report for {{ target_url }}" />
+  <title>WebGuard Scanner — Security Report #{{ scan_id }}</title>
+  <style>
+    /* ── Reset & base ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f172a;
+      --surface:     #1e293b;
+      --surface-2:   #273549;
+      --border:      #334155;
+      --text:        #e2e8f0;
+      --text-muted:  #94a3b8;
+      --accent:      #6366f1;
+      --accent-glow: rgba(99,102,241,.25);
+
+      --critical: #dc2626;
+      --high:     #ea580c;
+      --medium:   #d97706;
+      --low:      #2563eb;
+      --info:     #16a34a;
+
+      --radius-sm: 6px;
+      --radius:    12px;
+      --radius-lg: 20px;
+      --shadow:    0 4px 24px rgba(0,0,0,.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Typography ─────────────────────────────────────────────────────── */
+    h1, h2, h3 { font-weight: 700; letter-spacing: -.02em; }
+    h2 { font-size: 1.25rem; color: var(--text); margin-bottom: .75rem; }
+    h3 { font-size: 1rem; color: var(--text-muted); }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .page-wrapper { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #1a1040 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 0 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .header-inner {
+      max-width: 1100px; margin: 0 auto; padding: 0 1.5rem;
+      display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+    }
+    .header-logo {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 0 20px var(--accent-glow);
+      flex-shrink: 0;
+    }
+    .header-text { flex: 1; min-width: 0; }
+    .header-text h1 { font-size: 1.6rem; color: #f1f5f9; }
+    .header-text p { color: var(--text-muted); font-size: .9rem; margin-top: .2rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-badge {
+      padding: .4rem 1rem;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      background: {{ risk_colour }}22;
+      color: {{ risk_colour }};
+      border: 1px solid {{ risk_colour }}55;
+      white-space: nowrap;
+    }
+
+    /* ── Cards grid ─────────────────────────────────────────────────────── */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem; margin-bottom: 2.5rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.5rem;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .card-label { font-size: .72rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: .4rem; }
+    .card-value { font-size: 1.7rem; font-weight: 800; color: var(--text); }
+    .card-value.accent { color: var(--accent); }
+    .card-sub { font-size: .78rem; color: var(--text-muted); margin-top: .25rem; }
+
+    /* ── Section ────────────────────────────────────────────────────────── */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.75rem;
+    }
+    .section-title {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: 1.05rem; font-weight: 700; color: var(--text);
+      margin-bottom: 1.25rem;
+      padding-bottom: .75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title .icon { font-size: 1.1rem; }
+
+    /* ── Severity chart (pure CSS bars) ─────────────────────────────────── */
+    .chart { display: flex; flex-direction: column; gap: .75rem; }
+    .chart-row { display: flex; align-items: center; gap: .9rem; }
+    .chart-label {
+      width: 80px; font-size: .8rem; font-weight: 600;
+      text-transform: capitalize; color: var(--text-muted); flex-shrink: 0;
+    }
+    .chart-bar-track {
+      flex: 1; height: 12px; background: var(--surface-2);
+      border-radius: 999px; overflow: hidden;
+    }
+    .chart-bar-fill {
+      height: 100%; border-radius: 999px;
+      transition: width .8s cubic-bezier(.25,.8,.25,1);
+    }
+    .chart-count { width: 32px; text-align: right;
+      font-size: .85rem; font-weight: 700; }
+
+    /* ── Severity badge ─────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .2rem .65rem;
+      border-radius: 999px;
+      font-size: .72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em;
+      white-space: nowrap;
+    }
+    .badge::before { content: '●'; font-size: .55rem; }
+
+    .badge-critical { background: #dc262618; color: var(--critical); border: 1px solid #dc262640; }
+    .badge-high     { background: #ea580c18; color: var(--high);     border: 1px solid #ea580c40; }
+    .badge-medium   { background: #d9770618; color: var(--medium);   border: 1px solid #d9770640; }
+    .badge-low      { background: #2563eb18; color: var(--low);      border: 1px solid #2563eb40; }
+    .badge-info     { background: #16a34a18; color: var(--info);     border: 1px solid #16a34a40; }
+
+    /* ── Findings table ─────────────────────────────────────────────────── */
+    .table-wrapper { overflow-x: auto; margin-top: .5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    thead tr {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      padding: .7rem 1rem; text-align: left;
+      font-size: .72rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      color: var(--text-muted); white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child { border-bottom: none; }
+    td { padding: .85rem 1rem; vertical-align: top; }
+    td.description { max-width: 360px; }
+    td.evidence {
+      max-width: 260px; overflow: hidden;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: .78rem; color: var(--text-muted);
+    }
+    .evidence-snippet {
+      display: -webkit-box; -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .no-findings {
+      text-align: center; padding: 3rem; color: var(--text-muted);
+      font-size: 1rem;
+    }
+    .no-findings .emoji { font-size: 2.5rem; display: block; margin-bottom: .5rem; }
+
+    /* ── Meta info grid ─────────────────────────────────────────────────── */
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: .15rem; }
+    .meta-key { font-size: .72rem; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--text-muted); }
+    .meta-val { font-size: .9rem; color: var(--text); word-break: break-all; }
+    .meta-val.url { color: var(--accent); }
+
+    /* ── Status pill ─────────────────────────────────────────────────────── */
+    .status-pill {
+      display: inline-block; padding: .15rem .6rem;
+      border-radius: 999px; font-size: .78rem; font-weight: 600;
+    }
+    .status-completed { background: #16a34a1a; color: var(--info); }
+    .status-running   { background: #6366f11a; color: var(--accent); }
+    .status-failed    { background: #dc26261a; color: var(--critical); }
+    .status-pending   { background: #94a3b81a; color: var(--text-muted); }
+
+    /* ── Risk meter ─────────────────────────────────────────────────────── */
+    .risk-meter { margin-top: 1rem; }
+    .risk-track {
+      height: 10px; background: var(--surface-2);
+      border-radius: 999px; overflow: hidden;
+    }
+    .risk-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--info) 0%, var(--medium) 50%, var(--critical) 100%);
+      transition: width 1s ease;
+    }
+    .risk-labels {
+      display: flex; justify-content: space-between;
+      font-size: .68rem; color: var(--text-muted); margin-top: .3rem;
+    }
+    .risk-score-label {
+      font-size: 2.2rem; font-weight: 900; color: {{ risk_colour }};
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      padding: 2.5rem 1.5rem 1rem;
+      color: var(--text-muted);
+      font-size: .78rem;
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+    }
+    .footer a { color: var(--accent); }
+    .footer-logo {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-weight: 700; font-size: .95rem; color: var(--text);
+      margin-bottom: .5rem;
+    }
+
+    /* ── Print styles ───────────────────────────────────────────────────── */
+    @media print {
+      body { background: white; color: #111; }
+      .section, .card { border-color: #ddd; background: white; }
+      .header { background: #f8fafc; }
+      .header-text h1, .section-title { color: #111; }
+      .badge { border-width: 1px; }
+    }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .page-wrapper { padding: 1rem; }
+      .section { padding: 1.25rem 1rem; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      td { padding: .6rem .7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ══════════════════════════════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo" aria-hidden="true">🛡</div>
+    <div class="header-text">
+      <h1>Security Scan Report</h1>
+      <p title="{{ target_url }}">{{ target_url }}</p>
+    </div>
+    <span class="header-badge">{{ risk_label }}</span>
+  </div>
+</header>
+
+<div class="page-wrapper">
+
+  <!-- ═══════════════════════ SUMMARY CARDS ══════════════════════════════ -->
+  <div class="cards" role="list" aria-label="Scan summary statistics">
+
+    <div class="card" role="listitem">
+      <div class="card-label">Total Findings</div>
+      <div class="card-value accent">{{ total_findings }}</div>
+      <div class="card-sub">across all categories</div>
+    </div>
+
+    <div class="card" role="listitem">
+      <div class="card-label">Critical / High</div>
+      <div class="card-value" style="color: var(--critical)">
+        {{ severity_counts.critical }}
+        <span style="font-size:1rem; color:var(--text-muted)">/ {{ severity_counts.high }}</span>
+      </div>
+      <div class="card-sub">require immediate action</div>
+    </div>
+
+    <div class="card" role="listitem">
+      <div class="card-label">Risk Score</div>
+      <div class="card-value" style="color: {{ risk_colour }}">{{ risk_score }}</div>
+      <div class="card-sub">out of 100</div>
+    </div>
+
+    <div class="card" role="listitem">
+      <div class="card-label">Scan Duration</div>
+      <div class="card-value" style="font-size:1.2rem; padding-top:.2rem">{{ duration }}</div>
+      <div class="card-sub">status:
+        <span class="status-pill status-{{ scan_status }}">{{ scan_status }}</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════ SCAN METADATA ══════════════════════════════ -->
+  <section class="section" aria-labelledby="meta-heading">
+    <div class="section-title" id="meta-heading">
+      <span class="icon">📋</span> Scan Information
+    </div>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-key">Scan ID</span>
+        <span class="meta-val">#{{ scan_id }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Target URL</span>
+        <span class="meta-val url">{{ target_url }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Started</span>
+        <span class="meta-val">{{ started_at | datetimeformat }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Finished</span>
+        <span class="meta-val">{{ finished_at | datetimeformat }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Duration</span>
+        <span class="meta-val">{{ duration }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Status</span>
+        <span class="meta-val">
+          <span class="status-pill status-{{ scan_status }}">{{ scan_status }}</span>
+        </span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Report Generated</span>
+        <span class="meta-val">{{ generated_at | datetimeformat }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-key">Tool</span>
+        <span class="meta-val">{{ tool_name }} v{{ tool_version }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════ SEVERITY CHART ═════════════════════════════ -->
+  <section class="section" aria-labelledby="chart-heading">
+    <div class="section-title" id="chart-heading">
+      <span class="icon">📊</span> Severity Breakdown
+    </div>
+
+    <div style="display:flex; gap:2.5rem; flex-wrap:wrap; align-items:center;">
+
+      <!-- Bar chart -->
+      <div class="chart" style="flex:1; min-width:240px;">
+        {% for sev in severity_order %}
+        {% set count = severity_counts[sev] %}
+        {% set pct   = ((count / total_findings * 100) | int) if total_findings > 0 else 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ sev | title }}</span>
+          <div class="chart-bar-track" role="progressbar"
+               aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"
+               aria-label="{{ sev }} severity: {{ count }} findings">
+            <div class="chart-bar-fill"
+                 style="width:{{ pct }}%; background:{{ sev | severity_colour }};"></div>
+          </div>
+          <span class="chart-count" style="color:{{ sev | severity_colour }}">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Risk meter -->
+      <div style="flex:0 0 180px; text-align:center;">
+        <div class="risk-score-label" aria-label="Risk score: {{ risk_score }} out of 100">
+          {{ risk_score }}
+          <span style="font-size:1rem; color:var(--text-muted); font-weight:400">/100</span>
+        </div>
+        <div style="font-size:.8rem; color:var(--text-muted); margin-bottom:.7rem;">Risk Score</div>
+        <div class="risk-track" aria-hidden="true">
+          <div class="risk-fill" style="width:{{ risk_score }}%;"></div>
+        </div>
+        <div class="risk-labels" aria-hidden="true">
+          <span>0</span><span>50</span><span>100</span>
+        </div>
+        <div style="margin-top:.8rem;">
+          <span class="header-badge" style="background:{{ risk_colour }}22; color:{{ risk_colour }}; border:1px solid {{ risk_colour }}55;">
+            {{ risk_label }}
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Category breakdown -->
+    {% if category_counts %}
+    <div style="margin-top:1.5rem; display:flex; flex-wrap:wrap; gap:.6rem;">
+      {% for cat, count in category_counts.items() %}
+      <span style="
+        padding:.3rem .8rem;
+        border-radius:999px;
+        font-size:.75rem; font-weight:600;
+        background: var(--surface-2); border:1px solid var(--border);
+        color:var(--text-muted);">
+        {{ cat | category_label }}: <strong style="color:var(--text)">{{ count }}</strong>
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- ═══════════════════════ FINDINGS TABLE ══════════════════════════════ -->
+  <section class="section" aria-labelledby="findings-heading">
+    <div class="section-title" id="findings-heading">
+      <span class="icon">🔍</span> Findings
+      <span style="font-weight:400; color:var(--text-muted); font-size:.85rem; margin-left:.4rem">
+        ({{ total_findings }} total)
+      </span>
+    </div>
+
+    {% if findings %}
+    <div class="table-wrapper">
+      <table aria-label="Security findings table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Severity</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Evidence</th>
+            <th>Recorded</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in findings %}
+          <tr>
+            <td style="color:var(--text-muted); font-size:.8rem; white-space:nowrap;">
+              {{ loop.index }}
+            </td>
+            <td>
+              <span class="badge badge-{{ f.severity }}">{{ f.severity }}</span>
+            </td>
+            <td style="white-space:nowrap;">
+              <span style="color:var(--text-muted); font-size:.82rem;">
+                {{ f.category | category_label }}
+              </span>
+            </td>
+            <td class="description">{{ f.description }}</td>
+            <td class="evidence">
+              {% if f.evidence %}
+              <div class="evidence-snippet" title="{{ f.evidence }}">{{ f.evidence }}</div>
+              {% else %}
+              <span style="color:var(--border)">—</span>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap; color:var(--text-muted); font-size:.8rem;">
+              {{ f.created_at | datetimeformat("%Y-%m-%d %H:%M") }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="no-findings" role="status">
+      <span class="emoji">✅</span>
+      No findings recorded for this scan.
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- ═══════════════════════ DISCLAIMER ═════════════════════════════════ -->
+  <section class="section" aria-labelledby="disc-heading"
+           style="border-left:3px solid var(--medium);">
+    <div class="section-title" id="disc-heading" style="border:none; padding:0; margin-bottom:.6rem;">
+      <span class="icon">⚠️</span> Disclaimer
+    </div>
+    <p style="color:var(--text-muted); font-size:.85rem; line-height:1.7;">
+      This report was generated automatically by <strong>{{ tool_name }}</strong> and is intended
+      for <em>authorised security testing purposes only</em>. Results represent the state of the
+      target at the time of the scan and may not reflect subsequent changes. False positives are
+      possible — all findings should be manually verified before remediation.
+      Unauthorised testing of systems you do not own or have explicit permission to test
+      is illegal.
+    </p>
+  </section>
+
+</div><!-- /page-wrapper -->
+
+<!-- ═══════════════════════════ FOOTER ══════════════════════════════════════ -->
+<footer class="footer" role="contentinfo">
+  <div class="footer-logo">
+    🛡 {{ tool_name }}
+  </div>
+  <p>
+    Report #{{ scan_id }} · Generated {{ generated_at | datetimeformat }} ·
+    <a href="{{ tool_url }}" target="_blank" rel="noopener">{{ tool_url }}</a>
+  </p>
+  <p style="margin-top:.4rem;">
+    {{ tool_name }} v{{ tool_version }} — For authorised security testing only.
+  </p>
+</footer>
+
+</body>
+</html>
